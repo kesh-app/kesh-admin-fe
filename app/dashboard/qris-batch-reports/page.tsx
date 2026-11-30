@@ -9,6 +9,11 @@ import type { ApiResponse } from '@/types/api.type'
 
 type BatchStatus = 'SCHEDULED' | 'NOT_GENERATED' | 'PENDING' | 'PROCESSING' | 'DONE' | 'EMPTY' | 'FAILED'
 
+interface MerchantOption {
+  id: string
+  name: string
+}
+
 interface QrisBatch {
   id: string | null
   batchNumber: number
@@ -58,21 +63,34 @@ const count = new Intl.NumberFormat('en-US')
 export default async function QrisBatchReportsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ date?: string | string[] }>
+  searchParams: Promise<{ date?: string | string[]; user_id?: string | string[] }>
 }) {
-  const { date: requestedDate } = await searchParams
+  const { date: requestedDate, user_id: requestedMerchantId } = await searchParams
   const today = isoDate.format(new Date())
   const date = typeof requestedDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate)
     ? requestedDate
     : today
 
+  let merchants: MerchantOption[] | null = null
   let batches: QrisBatch[] | null = null
 
   try {
-    const { data } = await apiServer.get<ApiResponse<QrisBatch[]>>('/v1/report/qris/batches', { params: { date } })
-    if (data.success && Array.isArray(data.data)) batches = data.data
+    const { data } = await apiServer.get<ApiResponse<MerchantOption[]>>('/v1/report/qris/batches/merchants')
+    if (data.success && Array.isArray(data.data)) merchants = data.data
   } catch (error) {
     if (isRedirectError(error)) throw error
+  }
+
+  const merchant = merchants?.find(({ id }) => id === requestedMerchantId)
+  if (merchant) {
+    try {
+      const { data } = await apiServer.get<ApiResponse<QrisBatch[]>>('/v1/report/qris/batches', {
+        params: { date, user_id: merchant.id },
+      })
+      if (data.success && Array.isArray(data.data)) batches = data.data
+    } catch (error) {
+      if (isRedirectError(error)) throw error
+    }
   }
 
   return (
@@ -86,20 +104,42 @@ export default async function QrisBatchReportsPage({
 
       <form method="get" className="flex flex-wrap items-end gap-3">
         <div className="space-y-1.5">
+          <label htmlFor="batch-merchant" className="text-sm font-medium">Merchant</label>
+          <select
+            id="batch-merchant"
+            name="user_id"
+            defaultValue={merchant?.id ?? ''}
+            className="flex h-10 max-w-full min-w-48 rounded-md border border-input bg-background px-3 py-2 text-sm"
+            disabled={!merchants?.length}
+            required
+          >
+            <option value="" disabled>Select merchant</option>
+            {merchants?.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
+          </select>
+        </div>
+        <div className="space-y-1.5">
           <label htmlFor="batch-date" className="text-sm font-medium">Report date</label>
           <Input id="batch-date" type="date" name="date" defaultValue={date} max={today} required />
         </div>
-        <Button type="submit" variant="outline">View batches</Button>
+        <Button type="submit" variant="outline" disabled={!merchants?.length}>View batches</Button>
       </form>
 
       <Card>
         <CardContent className="pt-6">
-          {batches === null ? (
+          {merchants === null ? (
             <p role="alert" className="rounded-md bg-destructive/10 p-4 text-sm text-destructive">
-              Could not load QRIS batches. Select a report date and try again.
+              Could not load the merchant list. Refresh the page and try again.
+            </p>
+          ) : merchants.length === 0 ? (
+            <p className="p-4 text-sm text-muted-foreground">No QRIS merchants available.</p>
+          ) : !merchant ? (
+            <p className="p-4 text-sm text-muted-foreground">Select a merchant and date to view its batches.</p>
+          ) : batches === null ? (
+            <p role="alert" className="rounded-md bg-destructive/10 p-4 text-sm text-destructive">
+              Could not load QRIS batches for this merchant. Try again.
             </p>
           ) : batches.length === 0 ? (
-            <p className="p-4 text-sm text-muted-foreground">No batches available for this date.</p>
+            <p className="p-4 text-sm text-muted-foreground">No batches available for this merchant and date.</p>
           ) : (
             <Table>
               <TableHeader>
