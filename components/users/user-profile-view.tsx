@@ -13,6 +13,7 @@ import {
   Percent,
   FileText,
   Landmark,
+  Receipt,
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -34,6 +35,9 @@ import UserVAReportsModal from './user-va-reports-modal'
 import UserBalanceDetailModal from './user-balance-detail-modal'
 import UserVABalanceDetailModal from './user-va-balance-detail-modal'
 import UserFeeCard from './user-fee-card'
+import MerchantFeeRulesCard from './merchant-fee-rules-card'
+import UserTransactionFeesModal from './user-transaction-fees-modal'
+import { Acquirer } from '@/types/acquirer.type'
 import { useRouter } from 'next/navigation'
 
 // ---------------------------------------------------------------------------
@@ -227,6 +231,7 @@ interface UserProfileViewProps {
   smPage: number
   smSearch: string
   smLimit: number
+  acquirers?: Acquirer[]
 }
 
 export default function UserProfileView({
@@ -236,12 +241,14 @@ export default function UserProfileView({
   smPage,
   smSearch,
   smLimit,
+  acquirers = [],
 }: UserProfileViewProps) {
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false)
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false)
   const [isDailyReportsOpen, setIsDailyReportsOpen] = useState(false)
   const [isDisburseReportsOpen, setIsDisburseReportsOpen] = useState(false)
   const [isVAReportsOpen, setIsVAReportsOpen] = useState(false)
+  const [isTransactionFeesOpen, setIsTransactionFeesOpen] = useState(false)
   const [isBalanceDetailOpen, setIsBalanceDetailOpen] = useState(false)
   const [isVABalanceDetailOpen, setIsVABalanceDetailOpen] = useState(false)
   const router = useRouter()
@@ -280,6 +287,12 @@ export default function UserProfileView({
         userId={user.id}
         isOpen={isVAReportsOpen}
         onClose={() => setIsVAReportsOpen(false)}
+      />
+      <UserTransactionFeesModal
+        userId={user.id}
+        acquirers={acquirers}
+        isOpen={isTransactionFeesOpen}
+        onClose={() => setIsTransactionFeesOpen(false)}
       />
       <UserBalanceDetailModal
         userId={user.id}
@@ -355,6 +368,14 @@ export default function UserProfileView({
               >
                 <FileText className="mr-2 h-4 w-4 text-violet-600" />
                 VA Reports
+              </Button>
+              <Button
+                onClick={() => setIsTransactionFeesOpen(true)}
+                variant="outline"
+                className="h-10 px-4 text-xs md:text-sm font-bold border-border/60 hover:bg-amber-500/10 hover:text-amber-600 hover:border-amber-500/30 transition-all shadow-xs"
+              >
+                <Receipt className="mr-2 h-4 w-4 text-amber-600" />
+                QRIS Transaction Fees
               </Button>
             </div>
           </div>
@@ -454,6 +475,12 @@ export default function UserProfileView({
         userId={user.id}
         feeDisburse={user.project_secret?.fee_disburse}
         feeVa={user.project_secret?.fee_va}
+      />
+
+      {/* ── QRIS Merchant Fee Rules ── */}
+      <MerchantFeeRulesCard
+        userId={user.id}
+        acquirers={acquirers}
       />
 
       {/* ── Sub-Merchant Section ── */}

@@ -116,15 +116,20 @@ export default function GlobalSettingCards({ settings, existingTypes }: GlobalSe
 
   const handleEdit = async (setting: GlobalSetting) => {
     toast.loading('Fetching details...', { id: 'fetch-setting' })
-    const result = await getGlobalSettingById(setting.id)
-    console.log("client ", result)
-    toast.dismiss('fetch-setting')
+    try {
+      const result = await getGlobalSettingById(setting.id, setting.type)
+      toast.dismiss('fetch-setting')
 
-    if (result.success && result.data) {
-      setEditingSetting(result.data)
+      if (result.success && result.data) {
+        setEditingSetting(result.data)
+      } else {
+        setEditingSetting(setting)
+      }
       setIsFormOpen(true)
-    } else {
-      toast.error(result.message || 'Failed to fetch details')
+    } catch {
+      toast.dismiss('fetch-setting')
+      setEditingSetting(setting)
+      setIsFormOpen(true)
     }
   }
 

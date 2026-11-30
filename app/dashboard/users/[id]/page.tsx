@@ -7,6 +7,7 @@ import {
   QrisSummaryResponse,
   UserSubMerchantsResponse,
 } from '@/types/user.type'
+import { AcquirerListResponse, Acquirer } from '@/types/acquirer.type'
 import UserProfileView from '@/components/users/user-profile-view'
 
 interface PageProps {
@@ -51,10 +52,25 @@ export default async function UserDetailPage({ params, searchParams }: PageProps
       return null
     })
 
-  // We only await the user details to render the main layout
+  const acquirersPromise = apiServer
+    .get<AcquirerListResponse>('/v1/acquirers', {
+      params: { limit: 100, is_status: true },
+    })
+    .then((res) => (Array.isArray(res.data?.data) ? res.data.data : []))
+    .catch((e) => {
+      console.error('Failed to fetch acquirers:', e)
+      return [] as Acquirer[]
+    })
+
+  // We await user details and acquirers
+  let acquirers: Acquirer[] = []
   try {
-    const userResult = await apiServer.get<UserDetailResponse>(`/v1/users/${id}`)
+    const [userResult, acquirersResult] = await Promise.all([
+      apiServer.get<UserDetailResponse>(`/v1/users/${id}`),
+      acquirersPromise,
+    ])
     userData = userResult.data
+    acquirers = acquirersResult
   } catch (e: any) {
     console.error('Failed to fetch user details:', e)
     if (e.response?.status === 404) notFound()
@@ -102,6 +118,7 @@ export default async function UserDetailPage({ params, searchParams }: PageProps
           smPage={smPage}
           smSearch={smSearch}
           smLimit={smLimit}
+          acquirers={acquirers}
         />
       ) : null}
     </div>

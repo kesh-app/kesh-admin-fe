@@ -62,12 +62,21 @@ export async function createGlobalSetting(data: CreateGlobalSettingRequest) {
 
 export async function updateGlobalSetting(id: string, data: UpdateGlobalSettingRequest) {
   try {
-    await apiServer.patch(`/v1/global-settings/${id}`, data)
+    try {
+      await apiServer.put(`/v1/global-settings/${id}`, data)
+    } catch (putErr: any) {
+      if (putErr?.response?.status === 404 || putErr?.response?.status === 405) {
+        await apiServer.patch(`/v1/global-settings/${id}`, data)
+      } else {
+        throw putErr
+      }
+    }
     revalidatePath('/dashboard/global-settings')
     return { success: true }
   } catch (error: any) {
     console.error('Failed to update global setting:', error)
-    return { success: false, message: error.message || 'Failed to update global setting' }
+    const message = error.response?.data?.message || error.message || 'Failed to update global setting'
+    return { success: false, message: Array.isArray(message) ? message.join(', ') : message }
   }
 }
 
@@ -82,12 +91,25 @@ export async function deleteGlobalSetting(id: string) {
   }
 }
 
-export async function getGlobalSettingById(id: string) {
+export async function getGlobalSettingById(id: string, type?: string) {
   try {
-    const response = await apiServer.get<GlobalSettingDetailResponse>(`/v1/global-settings/${id}`)
-    console.log("server ",response.data.data)
-    return { success: true, data: response.data.data }
+    const response = await apiServer.get<any>(`/v1/global-settings/${id}`)
+    const data = response.data?.data !== undefined ? response.data.data : response.data
+    return { success: true, data }
   } catch (error: any) {
+    if (type) {
+      try {
+        const resType = await apiServer.get<any>(
+          `/v1/global-settings/by-type/${encodeURIComponent(type.trim())}`
+        )
+        const data = resType.data?.data !== undefined ? resType.data.data : resType.data
+        if (data) {
+          return { success: true, data }
+        }
+      } catch {
+        // ignore
+      }
+    }
     console.error('Failed to get global setting detail:', error)
     return { success: false, message: error.message || 'Failed to get global setting detail' }
   }

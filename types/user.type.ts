@@ -1,5 +1,6 @@
 import { ApiResponse } from "./api.type";
 import { SubMerchant } from "./sub-merchant.type";
+export * from "./qris-fee.type";
 
 export type { SubMerchant };
 
