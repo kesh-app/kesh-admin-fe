@@ -26,24 +26,24 @@ import {
 // --- Schema ---
 
 const settingSchema = z.object({
-  type: z
-    .string()
-    .min(1, 'Type is required')
-    .regex(/^[A-Z0-9_]+$/, 'Only uppercase letters, numbers, or underscores'),
+  type: z.string().min(1, 'Type is required'),
   name: z.string().min(1, 'Name is required'),
   value: z.string().optional(),
-  additional_data: z.array(z.object({ key: z.string(), value: z.string() })).optional(),
+  additional_data: z.array(z.object({ key: z.string(), value: z.any() })).optional(),
 })
 
 type SettingFormValues = z.infer<typeof settingSchema>
 
-function recordToEntries(data: Record<string, string> | null): { key: string; value: string }[] {
-  if (!data) return []
-  return Object.entries(data).map(([key, value]) => ({ key, value }))
+function recordToEntries(data: Record<string, any> | null): { key: string; value: string }[] {
+  if (!data || typeof data !== 'object') return []
+  return Object.entries(data).map(([key, value]) => ({
+    key: String(key),
+    value: typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value ?? ''),
+  }))
 }
 
-function entriesToRecord(entries: { key: string; value: string }[]): Record<string, string> {
-  return Object.fromEntries(entries.map((e) => [e.key, e.value]))
+function entriesToRecord(entries: { key: string; value?: any }[]): Record<string, string> {
+  return Object.fromEntries(entries.map((e) => [e.key, String(e.value ?? '')]))
 }
 
 // --- Component ---
@@ -176,6 +176,14 @@ export default function GlobalSettingForm({
       remoteTypeExists)
 
   const onSubmit = async (values: SettingFormValues) => {
+    if (!isEdit && !/^[A-Z0-9_]+$/.test(values.type)) {
+      form.setError('type', {
+        type: 'manual',
+        message: 'Only uppercase letters, numbers, or underscores',
+      })
+      return
+    }
+
     if (isDuplicateType) {
       form.setError('type', { type: 'manual', message: `Type "${values.type}" is already in use` })
       return
@@ -229,6 +237,16 @@ export default function GlobalSettingForm({
     }
   }
 
+  const onValidationError = (errors: any) => {
+    console.error('Validation errors on global setting form:', errors)
+    const firstKey = Object.keys(errors)[0]
+    if (firstKey) {
+      const err = errors[firstKey]
+      const msg = err?.message || err?.value?.message || `Please check ${firstKey}`
+      toast.error(msg)
+    }
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[560px] max-h-[90vh] overflow-y-auto">
@@ -241,7 +259,7 @@ export default function GlobalSettingForm({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4" autoComplete="off">
+        <form onSubmit={form.handleSubmit(onSubmit, onValidationError)} className="space-y-4 py-4" autoComplete="off">
           {/* Type */}
           <div className="space-y-1.5">
             <label className="text-sm font-medium">Type</label>

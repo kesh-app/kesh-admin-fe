@@ -63,12 +63,12 @@ export async function createGlobalSetting(data: CreateGlobalSettingRequest) {
 export async function updateGlobalSetting(id: string, data: UpdateGlobalSettingRequest) {
   try {
     try {
-      await apiServer.put(`/v1/global-settings/${id}`, data)
-    } catch (putErr: any) {
-      if (putErr?.response?.status === 404 || putErr?.response?.status === 405) {
-        await apiServer.patch(`/v1/global-settings/${id}`, data)
+      await apiServer.patch(`/v1/global-settings/${id}`, data)
+    } catch (patchErr: any) {
+      if (patchErr?.response?.status === 404 || patchErr?.response?.status === 405) {
+        await apiServer.put(`/v1/global-settings/${id}`, data)
       } else {
-        throw putErr
+        throw patchErr
       }
     }
     revalidatePath('/dashboard/global-settings')

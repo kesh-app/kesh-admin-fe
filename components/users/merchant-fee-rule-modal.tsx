@@ -19,6 +19,7 @@ import {
   UpdateQrisMerchantFeeRulePayload,
 } from '@/types/qris-fee.type'
 import { Acquirer } from '@/types/acquirer.type'
+import QrisAcquirerCombobox from './qris-acquirer-combobox'
 import {
   createMerchantFeeRule,
   updateMerchantFeeRule,
@@ -156,11 +157,6 @@ export default function MerchantFeeRuleModal({
     }
   }
 
-  // Deduplicate acquirers by name
-  const uniqueProviders = Array.from(
-    new Set(acquirers.map((a) => a.name.trim()).filter(Boolean))
-  )
-
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-[500px]">
@@ -187,28 +183,13 @@ export default function MerchantFeeRuleModal({
             <label className="text-xs font-semibold uppercase text-muted-foreground">
               QRIS Provider
             </label>
-            <select
+            <QrisAcquirerCombobox
               value={provider}
-              onChange={(e) => setProvider(e.target.value)}
+              onChange={setProvider}
+              initialAcquirers={acquirers}
+              placeholder="Select QRIS Provider"
               disabled={isLoading}
-              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option value="" disabled>
-                Select QRIS Provider
-              </option>
-              {uniqueProviders.length > 0 ? (
-                uniqueProviders.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))
-              ) : (
-                <>
-                  <option value="NOBU">NOBU</option>
-                  <option value="CIMB">CIMB</option>
-                </>
-              )}
-            </select>
+            />
           </div>
 
           {/* Threshold Amount */}

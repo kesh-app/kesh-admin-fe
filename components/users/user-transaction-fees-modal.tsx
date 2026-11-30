@@ -33,6 +33,7 @@ import { QrisTransactionFee, QrisFeeStatus } from '@/types/qris-fee.type'
 import { PaginationMeta } from '@/types/api.type'
 import { Acquirer } from '@/types/acquirer.type'
 import { fetchQrisTransactionFees } from '@/app/dashboard/users/actions'
+import QrisAcquirerCombobox from './qris-acquirer-combobox'
 
 interface UserTransactionFeesModalProps {
   userId: string
@@ -74,10 +75,6 @@ export default function UserTransactionFeesModal({
   const [hasFetched, setHasFetched] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
-
-  const uniqueProviders = Array.from(
-    new Set(acquirers.map((a) => a.name.trim()).filter(Boolean))
-  )
 
   // Must provide date range and provider to enable filter
   const canFilter = Boolean(dateFrom && dateTo && provider)
@@ -186,26 +183,13 @@ export default function UserTransactionFeesModal({
                 <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                   QRIS Provider <span className="text-destructive">*</span>
                 </label>
-                <select
+                <QrisAcquirerCombobox
                   value={provider}
-                  onChange={(e) => setProvider(e.target.value)}
-                  className="h-10 px-3 py-2 text-sm border border-input rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
-                  required
-                >
-                  <option value="">-- Pilih Provider --</option>
-                  {uniqueProviders.length > 0 ? (
-                    uniqueProviders.map((name) => (
-                      <option key={name} value={name}>
-                        {name}
-                      </option>
-                    ))
-                  ) : (
-                    <>
-                      <option value="NOBU">NOBU</option>
-                      <option value="CIMB">CIMB</option>
-                    </>
-                  )}
-                </select>
+                  onChange={(val) => { setProvider(val); setPage(1) }}
+                  initialAcquirers={acquirers}
+                  placeholder="-- Pilih Provider --"
+                  allowClear
+                />
               </div>
 
               {/* Fee Status */}

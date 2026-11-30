@@ -54,7 +54,7 @@ export default async function UserDetailPage({ params, searchParams }: PageProps
 
   const acquirersPromise = apiServer
     .get<AcquirerListResponse>('/v1/acquirers', {
-      params: { limit: 100, is_status: true },
+      params: { limit: 10, is_status: true },
     })
     .then((res) => (Array.isArray(res.data?.data) ? res.data.data : []))
     .catch((e) => {

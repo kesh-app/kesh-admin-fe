@@ -356,10 +356,14 @@ import {
 import { Acquirer } from '@/types/acquirer.type'
 import { revalidatePath } from 'next/cache'
 
-export async function fetchQrisAcquirers(): Promise<{ success: boolean; data: Acquirer[]; message?: string }> {
+export async function fetchQrisAcquirers(search?: string): Promise<{ success: boolean; data: Acquirer[]; message?: string }> {
   try {
     const response = await apiServer.get<ApiResponse<Acquirer[]>>('/v1/acquirers', {
-      params: { limit: 100, is_status: true },
+      params: {
+        limit: 10,
+        is_status: true,
+        ...(search?.trim() ? { search: search.trim() } : {}),
+      },
     })
     const data = Array.isArray(response.data?.data) ? response.data.data : Array.isArray(response.data) ? response.data : []
     return { success: true, data }
