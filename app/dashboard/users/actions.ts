@@ -453,3 +453,168 @@ export async function updateVAProduct(code: string, payload: { is_closed_amount:
     }
   }
 }
+
+import {
+  QrisMerchantFeeRule,
+  CreateQrisMerchantFeeRulePayload,
+  UpdateQrisMerchantFeeRulePayload,
+  QrisTransactionFee,
+  QrisTransactionFeeQueryParams,
+} from '@/types/qris-fee.type'
+import { Acquirer } from '@/types/acquirer.type'
+import { revalidatePath } from 'next/cache'
+
+export async function fetchQrisAcquirers(search?: string): Promise<{ success: boolean; data: Acquirer[]; message?: string }> {
+  try {
+    const response = await apiServer.get<ApiResponse<Acquirer[]>>('/v1/acquirers', {
+      params: {
+        limit: 10,
+        is_status: true,
+        ...(search?.trim() ? { search: search.trim() } : {}),
+      },
+    })
+    const data = Array.isArray(response.data?.data) ? response.data.data : Array.isArray(response.data) ? response.data : []
+    return { success: true, data }
+  } catch (error: any) {
+    console.error('Failed to fetch QRIS acquirers:', error)
+    return {
+      success: false,
+      data: [],
+      message: error.response?.data?.message || error.message || 'Failed to fetch QRIS acquirers',
+    }
+  }
+}
+
+export async function fetchMerchantFeeRules(
+  userId: string
+): Promise<{ success: boolean; data: QrisMerchantFeeRule[]; message?: string }> {
+  try {
+    const response = await apiServer.get<ApiResponse<QrisMerchantFeeRule[]>>(`/v1/qris/merchant-fee-rules/${userId}`)
+    const data = Array.isArray(response.data?.data) ? response.data.data : Array.isArray(response.data) ? (response.data as any) : []
+    return { success: true, data }
+  } catch (error: any) {
+    console.error('Failed to fetch merchant fee rules:', error)
+    return {
+      success: false,
+      data: [],
+      message: error.response?.data?.message || error.message || 'Failed to fetch merchant fee rules',
+    }
+  }
+}
+
+export async function createMerchantFeeRule(
+  userId: string,
+  payload: CreateQrisMerchantFeeRulePayload
+): Promise<{ success: boolean; message?: string }> {
+  try {
+    const body = {
+      provider: payload.provider,
+      threshold_amount: Number(payload.threshold_amount),
+      rate_lte_pct: Number(payload.rate_lte_pct),
+      rate_gt_pct: Number(payload.rate_gt_pct),
+      effective_from: payload.effective_from,
+      effective_to: payload.effective_to,
+    }
+    await apiServer.post(`/v1/qris/merchant-fee-rules/${userId}`, body)
+    revalidatePath(`/dashboard/users/${userId}`)
+    return { success: true, message: 'Fee rule created successfully' }
+  } catch (error: any) {
+    console.error('Failed to create merchant fee rule:', error)
+    const rawMsg = error.response?.data?.message || error.message || 'Failed to create fee rule'
+    const message = Array.isArray(rawMsg) ? rawMsg.join(', ') : rawMsg
+    return { success: false, message }
+  }
+}
+
+export async function updateMerchantFeeRule(
+  userId: string,
+  payload: UpdateQrisMerchantFeeRulePayload
+): Promise<{ success: boolean; message?: string }> {
+  try {
+    const body = {
+      provider: payload.provider,
+      threshold_amount: Number(payload.threshold_amount),
+      rate_lte_pct: Number(payload.rate_lte_pct),
+      rate_gt_pct: Number(payload.rate_gt_pct),
+      effective_from: payload.effective_from,
+      effective_to: payload.effective_to,
+    }
+
+    try {
+      await apiServer.put(`/v1/qris/merchant-fee-rules/${userId}`, body)
+    } catch (putErr: any) {
+      if ((putErr?.response?.status === 404 || putErr?.response?.status === 405) && payload.id) {
+        await apiServer.put(`/v1/qris/merchant-fee-rules/${userId}/${payload.id}`, body)
+      } else {
+        throw putErr
+      }
+    }
+
+    revalidatePath(`/dashboard/users/${userId}`)
+    return { success: true, message: 'Fee rule updated successfully' }
+  } catch (error: any) {
+    console.error('Failed to update merchant fee rule:', error)
+    const rawMsg = error.response?.data?.message || error.message || 'Failed to update fee rule'
+    const message = Array.isArray(rawMsg) ? rawMsg.join(', ') : rawMsg
+    return { success: false, message }
+  }
+}
+
+export interface FetchQrisTransactionFeesResult {
+  success: boolean
+  data: QrisTransactionFee[]
+  meta: PaginationMeta | null
+  message?: string
+}
+
+export async function fetchQrisTransactionFees(
+  userId: string,
+  params: QrisTransactionFeeQueryParams
+): Promise<FetchQrisTransactionFeesResult> {
+  try {
+    const queryParams: Record<string, string> = {
+      page: (params.page || 1).toString(),
+      limit: (params.limit || 20).toString(),
+    }
+
+    if (params.date_from) {
+      queryParams.date_from = params.date_from
+    }
+    if (params.date_to) {
+      queryParams.date_to = params.date_to
+    }
+    if (params.provider) {
+      queryParams.provider = params.provider
+    }
+    if (params.status) {
+      queryParams.status = params.status
+    }
+
+    const response = await apiServer.get<ApiResponse<QrisTransactionFee[]>>(
+      `/v1/qris/transaction-fees/${userId}`,
+      { params: queryParams }
+    )
+
+    const data = Array.isArray(response.data?.data)
+      ? response.data.data
+      : Array.isArray(response.data)
+      ? (response.data as any)
+      : []
+
+    return {
+      success: true,
+      data,
+      meta: response.data?.meta || null,
+    }
+  } catch (error: any) {
+    console.error('Failed to fetch QRIS transaction fees:', error)
+    const rawMsg = error.response?.data?.message || error.message || 'Failed to fetch transaction fees'
+    const message = Array.isArray(rawMsg) ? rawMsg.join(', ') : rawMsg
+    return {
+      success: false,
+      data: [],
+      meta: null,
+      message,
+    }
+  }
+}
