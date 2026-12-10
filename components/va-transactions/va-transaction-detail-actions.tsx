@@ -13,8 +13,7 @@ interface VATransactionDetailActionsProps {
   transaction: VATransaction
 }
 
-/** Manual finalisation is only wired for VA Bill Payment; Ewallet PPOB is a later phase. */
-const FINALIZABLE_SUB_TYPES = ['VA_BILL_PAYMENT','EWALLET_TOPUP']
+const FINALIZABLE_SUB_TYPES = ['VA_BILL_PAYMENT', 'EWALLET_TOPUP']
 
 export default function VATransactionDetailActions({
   transaction,
@@ -26,7 +25,9 @@ export default function VATransactionDetailActions({
   const [resendError, setResendError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
-  const isPendingStatus = transaction.status.toUpperCase() === 'PENDING'
+  const awaitsFinalisation = ['PENDING', 'NEED_RECONCILIATION'].includes(
+    transaction.status.toUpperCase(),
+  )
   const isFinalizable = FINALIZABLE_SUB_TYPES.includes(transaction.sub_type)
 
   const handleResend = () => {
@@ -59,12 +60,11 @@ export default function VATransactionDetailActions({
         <CardTitle className="text-lg">Actions</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        {isPendingStatus ? (
+        {awaitsFinalisation ? (
           isFinalizable ? (
             <>
               <p className="text-sm text-muted-foreground">
-                This payment has no provider notification, so it stays pending until it is
-                settled here.
+                Confirm the payment outcome with the provider before finalising.
               </p>
               <Button className="w-full" onClick={() => setModalOpen(true)}>
                 <Gavel className="h-4 w-4 mr-2" />
@@ -73,8 +73,7 @@ export default function VATransactionDetailActions({
             </>
           ) : (
             <p className="text-sm text-muted-foreground">
-              Manual finalisation is not available for {transaction.sub_type} yet — only VA Bill
-              Payment is supported.
+              Manual finalisation is available for VA Bill Payment and Ewallet Topup.
             </p>
           )
         ) : (

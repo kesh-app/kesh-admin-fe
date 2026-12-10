@@ -93,6 +93,7 @@ export default function VATransactionsFilters() {
               >
                 <option value="">All Status</option>
                 <option value="PENDING">PENDING</option>
+                <option value="NEED_RECONCILIATION">NEED_RECONCILIATION</option>
                 <option value="SUCCESS">SUCCESS</option>
                 <option value="FAILED">FAILED</option>
               </select>

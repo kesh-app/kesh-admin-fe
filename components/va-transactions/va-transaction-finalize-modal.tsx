@@ -41,14 +41,9 @@ export default function VATransactionFinalizeModal({
   const money = (value: string) =>
     new Intl.NumberFormat('id-ID', { style: 'currency', currency }).format(parseFloat(value))
 
-  const refundTotal = (
-    parseFloat(transaction.total_amount || '0') + parseFloat(transaction.fee_amount || '0')
-  ).toFixed(2)
-
-  // The API refuses a refund it cannot route to a product balance — warn before the attempt.
-  const refundBlocked = !transaction.product_code
-
   const handleClose = (next: boolean) => {
+    if (isPending) return
+
     if (!next && done) {
       router.refresh()
     }
@@ -112,7 +107,7 @@ export default function VATransactionFinalizeModal({
             <div className="space-y-3 py-4">
               {refunded && (
                 <div className="rounded-md bg-green-100 p-3 text-sm text-green-700">
-                  {money(refundTotal)} refunded to the merchant VA balance.
+                  The recorded debit was refunded to the merchant VA balance.
                 </div>
               )}
 
@@ -149,7 +144,7 @@ export default function VATransactionFinalizeModal({
         ) : (
           <form onSubmit={handleSubmit}>
             <DialogHeader>
-              <DialogTitle>Finalise VA Bill Payment</DialogTitle>
+              <DialogTitle>Finalise VA Transaction</DialogTitle>
               <DialogDescription>
                 Set the final status for {transaction.payment_request_id} (
                 {money(transaction.total_amount)}).
@@ -165,6 +160,7 @@ export default function VATransactionFinalizeModal({
                   id="status"
                   name="status"
                   value={status}
+                  disabled={isPending}
                   onChange={(e) => setStatus(e.target.value as 'SUCCESS' | 'FAILED')}
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                 >
@@ -179,34 +175,18 @@ export default function VATransactionFinalizeModal({
                 <div className="space-y-1 text-muted-foreground">
                   {status === 'SUCCESS' ? (
                     <p>
-                      No money moves — the VA balance was already debited when the payment was
-                      dispatched.
+                      The existing debit will be settled as successful.
                     </p>
                   ) : (
                     <p>
-                      <span className="font-medium text-foreground">{money(refundTotal)}</span>{' '}
-                      will be refunded to the {transaction.product_code || 'product'} VA balance
-                      — {money(transaction.total_amount)} principal plus{' '}
-                      {money(transaction.fee_amount || '0')} fee.
+                      The recorded debit, including fees, will be refunded to the merchant VA balance.
                     </p>
                   )}
                   <p className="font-medium text-foreground">
-                    This is final — only a PENDING transaction can be finalised, and it cannot
-                    be undone.
+                    This sets the transaction's final status.
                   </p>
                 </div>
               </div>
-
-              {status === 'FAILED' && refundBlocked && (
-                <div className="flex items-start gap-2 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-                  <span>
-                    This transaction has no product code, so the API cannot tell which VA balance
-                    to refund and will reject the request. Mark it as Success or fix the product
-                    mapping first.
-                  </span>
-                </div>
-              )}
 
               <div className="grid gap-2">
                 <label htmlFor="reason" className="text-sm font-medium">
@@ -222,6 +202,7 @@ export default function VATransactionFinalizeModal({
                   name="reason"
                   placeholder="e.g. Confirmed settled on the NOBU statement"
                   value={reason}
+                  disabled={isPending}
                   onChange={(e) => setReason(e.target.value)}
                   className={
                     error && status === 'FAILED' && !reason
