@@ -23,12 +23,14 @@ import {
 } from '@/components/ui/dropdown-menu'
 import Link from 'next/link'
 import { User } from '@/types/user.type'
+import UserStatusDialog from './user-status-dialog'
 
 interface UserTableProps {
   users: User[]
 }
 
 export default function UserTable({ users }: UserTableProps) {
+  const [statusUser, setStatusUser] = useState<User | null>(null)
   const [isMounted, setIsMounted] = useState(false)
 
   useEffect(() => {
@@ -85,7 +87,7 @@ export default function UserTable({ users }: UserTableProps) {
                   {isMounted ? (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon">
+                        <Button variant="ghost" size="icon" aria-label={`Actions for ${user.email}`}>
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
@@ -98,10 +100,12 @@ export default function UserTable({ users }: UserTableProps) {
                             View Details
                           </Link>
                         </DropdownMenuItem>
-                        <DropdownMenuItem>Edit</DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem className="text-destructive">
-                          Remove User
+                        <DropdownMenuItem
+                          className={user.is_active ? 'text-destructive' : undefined}
+                          onSelect={() => setStatusUser(user)}
+                        >
+                          {user.is_active ? 'Deactivate User' : 'Activate User'}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -116,7 +120,7 @@ export default function UserTable({ users }: UserTableProps) {
           ) : (
             <TableRow>
               <TableCell
-                colSpan={6}
+                colSpan={7}
                 className="text-center text-muted-foreground py-8"
               >
                 No users found
@@ -125,6 +129,9 @@ export default function UserTable({ users }: UserTableProps) {
           )}
         </TableBody>
       </Table>
+      {statusUser && (
+        <UserStatusDialog user={statusUser} onClose={() => setStatusUser(null)} />
+      )}
     </div>
   )
 }

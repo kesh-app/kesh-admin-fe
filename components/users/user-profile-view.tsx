@@ -35,6 +35,7 @@ import UserVAReportsModal from './user-va-reports-modal'
 import UserBalanceDetailModal from './user-balance-detail-modal'
 import UserVABalanceDetailModal from './user-va-balance-detail-modal'
 import UserFeeCard from './user-fee-card'
+import UserStatusDialog from './user-status-dialog'
 import MerchantFeeRulesCard from './merchant-fee-rules-card'
 import UserTransactionFeesModal from './user-transaction-fees-modal'
 import { Acquirer } from '@/types/acquirer.type'
@@ -245,6 +246,7 @@ export default function UserProfileView({
 }: UserProfileViewProps) {
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false)
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false)
+  const [statusOpen, setStatusOpen] = useState(false)
   const [isDailyReportsOpen, setIsDailyReportsOpen] = useState(false)
   const [isDisburseReportsOpen, setIsDisburseReportsOpen] = useState(false)
   const [isVAReportsOpen, setIsVAReportsOpen] = useState(false)
@@ -337,7 +339,7 @@ export default function UserProfileView({
                   </div>
                 </div>
                 <p className="text-muted-foreground font-mono text-xs flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <span className={user.is_active ? "w-2 h-2 rounded-full bg-emerald-500" : "w-2 h-2 rounded-full bg-muted-foreground"} />
                   USER-ID: <span className="font-semibold text-foreground">{user.id}</span>
                 </p>
               </div>
@@ -345,6 +347,14 @@ export default function UserProfileView({
 
             {/* Reports Action Buttons */}
             <div className="flex items-center gap-2.5 flex-wrap">
+              <Button
+                variant="outline"
+                className={user.is_active ? 'text-destructive hover:text-destructive' : undefined}
+                onClick={() => setStatusOpen(true)}
+              >
+                {user.is_active ? 'Deactivate User' : 'Activate User'}
+              </Button>
+              {statusOpen && <UserStatusDialog user={user} onClose={() => setStatusOpen(false)} />}
               <Button
                 onClick={() => setIsDailyReportsOpen(true)}
                 variant="outline"

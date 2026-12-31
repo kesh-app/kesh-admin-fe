@@ -1,6 +1,7 @@
 'use server'
 
-import { apiServer } from '@/libs/api-server.lib'
+import { apiServer, isRedirectError } from '@/libs/api-server.lib'
+import { z } from 'zod'
 import { DailyReport } from '@/types/user.type'
 import { ApiResponse, PaginationMeta } from '@/types/api.type'
 
@@ -168,6 +169,26 @@ export async function fetchUserVaReports(
 
 import { UpdateBalancePayload, UpdateVABalancePayload, BalanceHistory, VABalanceDetailResponse, UpdateUserFeePayload, UserVaProductFee, UserDisburseAcquirerFee } from '@/types/user.type'
 import { DisburseAcquirer } from '@/types/disburse-acquirer.type'
+
+export async function updateUserStatus(userId: string, isActive: boolean) {
+  if (!z.string().uuid().safeParse(userId).success || typeof isActive !== 'boolean') {
+    return { success: false, message: 'Invalid user or status.' }
+  }
+
+  try {
+    await apiServer.patch(`/v1/users/${userId}/status`, { is_active: isActive })
+  } catch (error) {
+    if (isRedirectError(error)) throw error
+    const status = (error as { response?: { status?: number } } | null)?.response?.status
+    if (status === 403) return { success: false, message: 'You do not have permission to change user status.' }
+    if (status === 404) return { success: false, message: 'User not found. Refresh the page.' }
+    return { success: false, message: 'Could not update user status. Please try again.' }
+  }
+
+  revalidatePath('/dashboard/users')
+  revalidatePath(`/dashboard/users/${userId}`)
+  return { success: true, message: isActive ? 'User activated.' : 'User deactivated.' }
+}
 
 export async function updateUserFee(userId: string, payload: UpdateUserFeePayload) {
   try {
